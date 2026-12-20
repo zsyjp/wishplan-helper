@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WishPlan Helper — holiday gift plans in 15 seconds</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#0f1f1a;color:#f4f1e6}
+main{max-width:760px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:2.2rem;margin:.2em 0}.sub{opacity:.85}
+.card{background:#17352b;border:1px solid #2c5a49;border-radius:16px;padding:20px;margin:18px 0}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input,textarea,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2c5a49;background:#0f1f1a;color:#f4f1e6;font-size:1rem}
+button{background:#e8b64c;color:#1a1405;border:0;padding:14px 22px;border-radius:999px;font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:18px}
+li{margin:8px 0;line-height:1.5}.tag{background:#2c5a49;border-radius:999px;padding:2px 10px;font-size:.85em}
+</style></head><body><main>
+<p>🎄 Merry Shipmas · Open build</p>
+<h1>WishPlan Helper</h1>
+<p class="sub">Paste a messy holiday wish list. Get a budget-split gift plan you can actually finish — in about 15 seconds, no sign-up.</p>
+<div class="card">
+<label for="wishes">Wish list (one per line: name — wish)</label>
+<textarea id="wishes" rows="5">Mom — warm scarf
+Dad — fishing book
+Sister — sketch pens
+Nephew — dinosaur toy</textarea>
+<label for="budget">Total budget ($)</label>
+<input id="budget" type="number" value="120" min="1">
+<label for="days">Days left to shop</label>
+<input id="days" type="number" value="4" min="1">
+<button id="go">Make my gift plan</button>
+</div>
+<div class="card" id="out" hidden></div>
+<p class="sub">Sample data is pre-loaded so judges can try it instantly. Your list never leaves this page.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function plan(){
+  const lines=$('wishes').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const budget=Math.max(1,+$('budget').value||0), days=Math.max(1,+$('days').value||1);
+  if(!lines.length){$('out').hidden=false;$('out').innerHTML='<p>Add at least one wish first.</p>';return;}
+  const each=budget/lines.length, perDay=Math.ceil(lines.length/days);
+  const rows=lines.map((l,i)=>{
+    const [name,...rest]=l.split(/[—-]/); const wish=rest.join('-').trim()||'a thoughtful surprise';
+    const cap=Math.round(each*(i===0?1.2:0.95));
+    return `<li><strong>${name.trim()}</strong> — ${wish} <span class="tag">cap $${cap}</span> <span class="tag">buy day ${Math.floor(i/perDay)+1}</span></li>`;
+  }).join('');
+  $('out').hidden=false;
+  $('out').innerHTML=`<h2>Your plan: ${lines.length} gifts, $${budget}, ${days} day(s)</h2><ul>${rows}</ul>
+  <p>Rule of thumb: order anything shipping-dependent today, buy the rest in ${days} batch(es) of about ${perDay}. Keep 10% ($${Math.round(budget*.1)}) aside for wrapping and last-minute swaps.</p>`;
+}
+$('go').addEventListener('click',plan); plan();
+</script></body></html>
