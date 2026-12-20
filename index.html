@@ -35,15 +35,24 @@ function plan(){
   const lines=$('wishes').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const budget=Math.max(1,+$('budget').value||0), days=Math.max(1,+$('days').value||1);
   if(!lines.length){$('out').hidden=false;$('out').innerHTML='<p>Add at least one wish first.</p>';return;}
-  const each=budget/lines.length, perDay=Math.ceil(lines.length/days);
+  const perDay=Math.ceil(lines.length/days);
+  const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Reserve 10% first, then split what is left. Caps use largest-remainder
+  // rounding so they always add up to the spendable amount, never over it.
+  const reserve=Math.round(budget*.1), spendable=budget-reserve;
+  const weights=lines.map((_,i)=>i===0?1.2:0.95), wSum=weights.reduce((a,b)=>a+b,0);
+  const raw=weights.map(w=>spendable*w/wSum);
+  const caps=raw.map(Math.floor);
+  let left=spendable-caps.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>[r-caps[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){caps[i]++;left--;}});
   const rows=lines.map((l,i)=>{
     const [name,...rest]=l.split(/[—-]/); const wish=rest.join('-').trim()||'a thoughtful surprise';
-    const cap=Math.round(each*(i===0?1.2:0.95));
-    return `<li><strong>${name.trim()}</strong> — ${wish} <span class="tag">cap $${cap}</span> <span class="tag">buy day ${Math.floor(i/perDay)+1}</span></li>`;
+    return `<li><strong>${esc(name.trim())}</strong> — ${esc(wish)} <span class="tag">cap $${caps[i]}</span> <span class="tag">buy day ${Math.floor(i/perDay)+1}</span></li>`;
   }).join('');
   $('out').hidden=false;
   $('out').innerHTML=`<h2>Your plan: ${lines.length} gifts, $${budget}, ${days} day(s)</h2><ul>${rows}</ul>
-  <p>Rule of thumb: order anything shipping-dependent today, buy the rest in ${days} batch(es) of about ${perDay}. Keep 10% ($${Math.round(budget*.1)}) aside for wrapping and last-minute swaps.</p>`;
+  <p>Caps add up to $${spendable}; the other $${reserve} (10%) stays aside for wrapping and last-minute swaps — $${spendable} + $${reserve} = $${budget}, nothing over budget.</p>
+  <p>Rule of thumb: order anything shipping-dependent today, buy the rest in ${days} batch(es) of about ${perDay}.</p>`;
 }
 $('go').addEventListener('click',plan); plan();
 </script></body></html>
